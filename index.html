@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4 in a Line — เกมเรียง 4</title>
+  <style>
+    :root {
+      --bg: #eef4fc;
+      --surface: #ffffff;
+      --border: #d5e1f2;
+      --ink: #132238;
+      --muted: #526581;
+      --board-blue: #2254c5;
+      --board-blue-dark: #163b91;
+      --board-blue-light: #356ae0;
+      --hole-bg: #dbe7f8;
+      --red: #e5252a;
+      --red-dark: #a61418;
+      --red-light: #ff6b6e;
+      --yellow: #f6c915;
+      --yellow-dark: #c49700;
+      --yellow-light: #ffe76b;
+      --radius: 16px;
+      --shadow: 0 10px 28px rgba(19, 34, 56, 0.12), 0 2px 6px rgba(19, 34, 56, 0.08);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--ink);
+      background: radial-gradient(circle at top, #f7faff 0%, var(--bg) 65%, #e2ecfa 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: 0 2px 8px rgba(19, 34, 56, 0.05);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--board-blue-light), var(--board-blue-dark));
+      color: #ffdf4d;
+      font-weight: 800;
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 2px 5px rgba(22, 59, 145, 0.3);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(19, 34, 56, 0.12);
+    }
+
+    .seg-btn:focus-visible,
+    .btn:focus-visible {
+      outline: 2px solid var(--board-blue);
+      outline-offset: 2px;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #f8fbff;
+      border-color: #b7c9e6;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--board-blue);
+      border-color: var(--board-blue-dark);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--board-blue-light);
+      border-color: var(--board-blue);
+    }
+
+    .status-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(19, 34, 56, 0.05);
+    }
+
+    .status-bar.is-win {
+      border-color: #93c5fd;
+      background: #f5f9ff;
+    }
+
+    .turn-indicator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .mini-disc {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22), inset 0 2px 2px rgba(255, 255, 255, 0.45);
+    }
+
+    .mini-disc.red {
+      background: radial-gradient(circle at 35% 30%, var(--red-light), var(--red) 60%, var(--red-dark));
+    }
+
+    .mini-disc.yellow {
+      background: radial-gradient(circle at 35% 30%, var(--yellow-light), var(--yellow) 60%, var(--yellow-dark));
+    }
+
+    .mini-disc.draw {
+      background: linear-gradient(135deg, var(--red) 50%, var(--yellow) 50%);
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Board & Preview Row */
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .preview-row {
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: clamp(6px, 1.5vw, 12px);
+      padding: 0 clamp(10px, 2vw, 16px) 8px;
+      height: clamp(44px, 9vw, 66px);
+      align-items: center;
+    }
+
+    .preview-slot {
+      display: grid;
+      place-items: center;
+      height: 100%;
+    }
+
+    .preview-disc {
+      width: 78%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.9);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      pointer-events: none;
+    }
+
+    .preview-disc.visible {
+      opacity: 0.92;
+      transform: translateY(0) scale(1);
+    }
+
+    .preview-disc.red {
+      background: radial-gradient(circle at 35% 30%, var(--red-light), var(--red) 60%, var(--red-dark));
+      box-shadow: 0 4px 10px rgba(229, 37, 42, 0.3);
+    }
+
+    .preview-disc.yellow {
+      background: radial-gradient(circle at 35% 30%, var(--yellow-light), var(--yellow) 60%, var(--yellow-dark));
+      box-shadow: 0 4px 10px rgba(196, 151, 0, 0.3);
+    }
+
+    .board-wrapper {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .board {
+      width: 100%;
+      aspect-ratio: 7 / 6;
+      background: linear-gradient(165deg, var(--board-blue-light) 0%, var(--board-blue) 45%, var(--board-blue-dark) 100%);
+      border-radius: 18px 18px 8px 8px;
+      padding: clamp(10px, 2vw, 16px);
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      gap: clamp(6px, 1.5vw, 12px);
+      box-shadow: var(--shadow), inset 0 2px 3px rgba(255, 255, 255, 0.28);
+      position: relative;
+      user-select: none;
+    }
+
+    .cell {
+      position: relative;
+      border-radius: 50%;
+      background: var(--hole-bg);
+      box-shadow: inset 0 4px 8px rgba(13, 35, 88, 0.42), inset 0 -1px 2px rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      transition: filter 0.12s ease;
+    }
+
+    .cell.col-hover:not(.disabled) {
+      filter: brightness(1.06);
+    }
+
+    .cell.disabled {
+      cursor: default;
+    }
+
+    .cell:focus-visible {
+      outline: 3px solid #ffe76b;
+      outline-offset: 2px;
+      z-index: 2;
+    }
+
+    .disc {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      display: grid;
+      place-items: center;
+      animation: dropIn var(--drop-duration, 0.32s) cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+    }
+
+    /* Embossed star motif like the physical tokens in the box photo */
+    .disc::after {
+      content: "★";
+      font-size: clamp(12px, 3vw, 22px);
+      line-height: 1;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .disc.red {
+      background: radial-gradient(circle at 34% 28%, var(--red-light), var(--red) 58%, var(--red-dark) 100%);
+      box-shadow:
+        inset 0 0 0 3px rgba(166, 20, 24, 0.55),
+        inset 0 3px 5px rgba(255, 255, 255, 0.35),
+        0 2px 4px rgba(0, 0, 0, 0.28);
+      color: #70090c;
+    }
+
+    .disc.yellow {
+      background: radial-gradient(circle at 34% 28%, var(--yellow-light), var(--yellow) 58%, var(--yellow-dark) 100%);
+      box-shadow:
+        inset 0 0 0 3px rgba(196, 151, 0, 0.55),
+        inset 0 3px 5px rgba(255, 255, 255, 0.5),
+        0 2px 4px rgba(0, 0, 0, 0.24);
+      color: #856500;
+    }
+
+    .disc.win {
+      animation: winPulse 0.9s ease-in-out infinite alternate;
+      box-shadow:
+        0 0 0 4px #ffffff,
+        0 0 18px rgba(255, 255, 255, 0.95);
+      z-index: 3;
+    }
+
+    .board-tray {
+      width: 106%;
+      max-width: 594px;
+      height: 22px;
+      background: linear-gradient(180deg, var(--board-blue) 0%, var(--board-blue-dark) 100%);
+      border-radius: 6px 6px 14px 14px;
+      box-shadow: 0 8px 18px rgba(19, 34, 56, 0.22), inset 0 2px 2px rgba(255, 255, 255, 0.22);
+      position: relative;
+    }
+
+    @keyframes dropIn {
+      0% {
+        transform: translateY(var(--drop-start, -220%));
+        opacity: 0.9;
+      }
+      82% {
+        transform: translateY(3%);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes winPulse {
+      from {
+        transform: scale(1);
+      }
+      to {
+        transform: scale(1.06);
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 10px;
+      }
+      .header {
+        padding: 12px 14px;
+      }
+      .status-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="header">
+      <div class="title-group">
+        <div class="logo-badge" aria-hidden="true">4</div>
+        <div>
+          <h1>4 in a Line</h1>
+          <p class="subtitle">เกมเรียง 4 แนวตั้ง (7 × 6)</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="segmented" role="group" aria-label="โหมดการเล่น">
+          <button type="button" class="seg-btn" id="mode-2p" aria-pressed="true">2 ผู้เล่น</button>
+          <button type="button" class="seg-btn" id="mode-bot" aria-pressed="false">เล่นกับบอท</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="new-game-btn">เริ่มเกมใหม่</button>
+      </div>
+    </header>
+
+    <section class="status-bar" id="status-bar" aria-live="polite">
+      <div class="turn-indicator">
+        <span class="mini-disc red" id="status-disc" aria-hidden="true"></span>
+        <span id="status-text">ตาของ: ผู้เล่น 1 (สีแดง)</span>
+      </div>
+      <span class="hint-text" id="hint-text">คลิกคอลัมน์เพื่อหยอดเหรียญ</span>
+    </section>
+
+    <section class="stage" aria-label="กระดานเกมเรียง 4">
+      <div class="preview-row" id="preview-row" aria-hidden="true"></div>
+      <div class="board-wrapper">
+        <div class="board" id="board" role="grid" aria-label="กระดาน 7 คอลัมน์ 6 แถว"></div>
+        <div class="board-tray" aria-hidden="true"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const ROWS = 6;
+      const COLS = 7;
+      const RED = 1;
+      const YELLOW = 2;
+
+      let board = [];
+      let currentPlayer = RED;
+      let gameOver = false;
+      let vsBot = false;
+      let botThinking = false;
+      let hoveredCol = null;
+      let winningCells = new Set();
+      let lastMove = null;
+
+      const boardEl = document.getElementById('board');
+      const previewRowEl = document.getElementById('preview-row');
+      const statusBarEl = document.getElementById('status-bar');
+      const statusDiscEl = document.getElementById('status-disc');
+      const statusTextEl = document.getElementById('status-text');
+      const hintTextEl = document.getElementById('hint-text');
+      const mode2pBtn = document.getElementById('mode-2p');
+      const modeBotBtn = document.getElementById('mode-bot');
+      const newGameBtn = document.getElementById('new-game-btn');
+
+      function initGame() {
+        board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        currentPlayer = RED;
+        gameOver = false;
+        botThinking = false;
+        winningCells = new Set();
+        lastMove = null;
+        renderPreviewRow();
+        renderBoard();
+        updateStatus();
+      }
+
+      function getAvailableRow(col) {
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (board[r][col] === 0) return r;
+        }
+        return -1;
+      }
+
+      function checkWin(r, c, player) {
+        const directions = [
+          [0, 1],  // horizontal
+          [1, 0],  // vertical
+          [1, 1],  // diagonal \
+          [1, -1]  // diagonal /
+        ];
+
+        for (const [dr, dc] of directions) {
+          const line = [[r, c]];
+
+          for (let step = 1; step < 4; step++) {
+            const nr = r + dr * step;
+            const nc = c + dc * step;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && board[nr][nc] === player) {
+              line.push([nr, nc]);
+            } else break;
+          }
+
+          for (let step = 1; step < 4; step++) {
+            const nr = r - dr * step;
+            const nc = c - dc * step;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && board[nr][nc] === player) {
+              line.push([nr, nc]);
+            } else break;
+          }
+
+          if (line.length >= 4) {
+            return line;
+          }
+        }
+        return null;
+      }
+
+      function isBoardFull() {
+        return board[0].every(cell => cell !== 0);
+      }
+
+      function dropDisc(col) {
+        if (gameOver || botThinking) return;
+        const row = getAvailableRow(col);
+        if (row === -1) return;
+
+        board[row][col] = currentPlayer;
+        lastMove = { row, col };
+
+        const winLine = checkWin(row, col, currentPlayer);
+        if (winLine) {
+          gameOver = true;
+          winLine.forEach(([wr, wc]) => winningCells.add(`${wr},${wc}`));
+          renderBoard();
+          updatePreviewVisibility();
+          updateStatus('win');
+          return;
+        }
+
+        if (isBoardFull()) {
+          gameOver = true;
+          renderBoard();
+          updatePreviewVisibility();
+          updateStatus('draw');
+          return;
+        }
+
+        currentPlayer = currentPlayer === RED ? YELLOW : RED;
+        renderBoard();
+        updatePreviewVisibility();
+        updateStatus();
+
+        if (vsBot && currentPlayer === YELLOW && !gameOver) {
+          botThinking = true;
+          updateStatus();
+          setTimeout(() => {
+            botThinking = false;
+            const botCol = chooseBotMove();
+            if (botCol !== -1) {
+              dropDisc(botCol);
+            }
+          }, 420);
+        }
+      }
+
+      // Minimax + Alpha-Beta Pruning bot (depth 5) with center-first move ordering
+      const BOT_DEPTH = 5;
+      const COL_ORDER = [3, 2, 4, 1, 5, 0, 6];
+
+      function getValidColumns() {
+        const cols = [];
+        for (const c of COL_ORDER) {
+          if (getAvailableRow(c) !== -1) cols.push(c);
+        }
+        return cols;
+      }
+
+      function scoreWindow(w0, w1, w2, w3) {
+        let botCount = 0;
+        let humanCount = 0;
+        let emptyCount = 0;
+        const cells = [w0, w1, w2, w3];
+        for (const v of cells) {
+          if (v === YELLOW) botCount++;
+          else if (v === RED) humanCount++;
+          else emptyCount++;
+        }
+
+        if (botCount === 4) return 10000;
+        if (humanCount === 4) return -10000;
+        if (botCount === 3 && emptyCount === 1) return 12;
+        if (botCount === 2 && emptyCount === 2) return 3;
+        if (humanCount === 3 && emptyCount === 1) return -18;
+        if (humanCount === 2 && emptyCount === 2) return -2;
+        return 0;
+      }
+
+      function evaluateBoard() {
+        let score = 0;
+
+        // Center column preference
+        const centerCol = Math.floor(COLS / 2);
+        let centerCount = 0;
+        for (let r = 0; r < ROWS; r++) {
+          if (board[r][centerCol] === YELLOW) centerCount++;
+        }
+        score += centerCount * 4;
+
+        // Horizontal windows
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c <= COLS - 4; c++) {
+            score += scoreWindow(board[r][c], board[r][c + 1], board[r][c + 2], board[r][c + 3]);
+          }
+        }
+
+        // Vertical windows
+        for (let c = 0; c < COLS; c++) {
+          for (let r = 0; r <= ROWS - 4; r++) {
+            score += scoreWindow(board[r][c], board[r + 1][c], board[r + 2][c], board[r + 3][c]);
+          }
+        }
+
+        // Diagonal (\)
+        for (let r = 0; r <= ROWS - 4; r++) {
+          for (let c = 0; c <= COLS - 4; c++) {
+            score += scoreWindow(board[r][c], board[r + 1][c + 1], board[r + 2][c + 2], board[r + 3][c + 3]);
+          }
+        }
+
+        // Diagonal (/)
+        for (let r = 3; r < ROWS; r++) {
+          for (let c = 0; c <= COLS - 4; c++) {
+            score += scoreWindow(board[r][c], board[r - 1][c + 1], board[r - 2][c + 2], board[r - 3][c + 3]);
+          }
+        }
+
+        return score;
+      }
+
+      function minimax(depth, alpha, beta, maximizingPlayer) {
+        const validCols = getValidColumns();
+        if (validCols.length === 0) {
+          return { col: -1, score: 0 };
+        }
+        if (depth === 0) {
+          return { col: -1, score: evaluateBoard() };
+        }
+
+        if (maximizingPlayer) {
+          let bestScore = -Infinity;
+          let bestCol = validCols[0];
+
+          for (const c of validCols) {
+            const r = getAvailableRow(c);
+            board[r][c] = YELLOW;
+            let currentScore;
+            if (checkWin(r, c, YELLOW)) {
+              currentScore = 1000000 + depth;
+            } else {
+              currentScore = minimax(depth - 1, alpha, beta, false).score;
+            }
+            board[r][c] = 0;
+
+            if (currentScore > bestScore) {
+              bestScore = currentScore;
+              bestCol = c;
+            }
+            alpha = Math.max(alpha, bestScore);
+            if (alpha >= beta) break;
+          }
+          return { col: bestCol, score: bestScore };
+        } else {
+          let bestScore = Infinity;
+          let bestCol = validCols[0];
+
+          for (const c of validCols) {
+            const r = getAvailableRow(c);
+            board[r][c] = RED;
+            let currentScore;
+            if (checkWin(r, c, RED)) {
+              currentScore = -1000000 - depth;
+            } else {
+              currentScore = minimax(depth - 1, alpha, beta, true).score;
+            }
+            board[r][c] = 0;
+
+            if (currentScore < bestScore) {
+              bestScore = currentScore;
+              bestCol = c;
+            }
+            beta = Math.min(beta, bestScore);
+            if (alpha >= beta) break;
+          }
+          return { col: bestCol, score: bestScore };
+        }
+      }
+
+      function chooseBotMove() {
+        const validCols = getValidColumns();
+        if (validCols.length === 0) return -1;
+
+        // Fast-path: win immediately if available
+        for (const c of validCols) {
+          const r = getAvailableRow(c);
+          board[r][c] = YELLOW;
+          const wins = !!checkWin(r, c, YELLOW);
+          board[r][c] = 0;
+          if (wins) return c;
+        }
+
+        // Fast-path: block immediate opponent win
+        for (const c of validCols) {
+          const r = getAvailableRow(c);
+          board[r][c] = RED;
+          const redWins = !!checkWin(r, c, RED);
+          board[r][c] = 0;
+          if (redWins) return c;
+        }
+
+        const result = minimax(BOT_DEPTH, -Infinity, Infinity, true);
+        return result.col !== -1 ? result.col : validCols[0];
+      }
+
+      function renderPreviewRow() {
+        previewRowEl.innerHTML = '';
+        for (let c = 0; c < COLS; c++) {
+          const slot = document.createElement('div');
+          slot.className = 'preview-slot';
+          const disc = document.createElement('div');
+          disc.className = 'preview-disc';
+          disc.dataset.col = c;
+          slot.appendChild(disc);
+          previewRowEl.appendChild(slot);
+        }
+      }
+
+      function updatePreviewVisibility() {
+        const discs = previewRowEl.querySelectorAll('.preview-disc');
+        discs.forEach((disc, c) => {
+          const canDrop = !gameOver && !botThinking && getAvailableRow(c) !== -1;
+          disc.classList.remove('red', 'yellow', 'visible');
+          disc.classList.add(currentPlayer === RED ? 'red' : 'yellow');
+          if (hoveredCol === c && canDrop) {
+            disc.classList.add('visible');
+          }
+        });
+      }
+
+      function renderBoard() {
+        boardEl.innerHTML = '';
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = 'cell';
+            cell.dataset.row = r;
+            cell.dataset.col = c;
+
+            const isColFull = getAvailableRow(c) === -1;
+            const disabled = gameOver || botThinking || isColFull;
+            if (disabled) cell.classList.add('disabled');
+            if (hoveredCol === c && !disabled) cell.classList.add('col-hover');
+
+            const val = board[r][c];
+            const colLabel = `คอลัมน์ ${c + 1} แถว ${r + 1}`;
+            const stateLabel = val === RED ? 'สีแดง' : val === YELLOW ? 'สีเหลือง' : 'ว่าง';
+            cell.setAttribute('aria-label', `${colLabel}: ${stateLabel}`);
+
+            if (val !== 0) {
+              const disc = document.createElement('div');
+              disc.className = `disc ${val === RED ? 'red' : 'yellow'}`;
+              if (winningCells.has(`${r},${c}`)) {
+                disc.classList.add('win');
+              }
+              if (lastMove && lastMove.row === r && lastMove.col === c) {
+                const startPercent = -((r + 1.3) * 115);
+                const duration = (0.22 + r * 0.045).toFixed(2) + 's';
+                disc.style.setProperty('--drop-start', `${startPercent}%`);
+                disc.style.setProperty('--drop-duration', duration);
+              } else {
+                disc.style.animation = 'none';
+              }
+              cell.appendChild(disc);
+            }
+
+            cell.addEventListener('mouseenter', () => {
+              hoveredCol = c;
+              highlightColumn(c);
+              updatePreviewVisibility();
+            });
+            cell.addEventListener('focus', () => {
+              hoveredCol = c;
+              highlightColumn(c);
+              updatePreviewVisibility();
+            });
+            cell.addEventListener('click', () => dropDisc(c));
+
+            boardEl.appendChild(cell);
+          }
+        }
+      }
+
+      function highlightColumn(col) {
+        const cells = boardEl.querySelectorAll('.cell');
+        cells.forEach(cell => {
+          const c = Number(cell.dataset.col);
+          const isFull = getAvailableRow(c) === -1;
+          if (c === col && !gameOver && !botThinking && !isFull) {
+            cell.classList.add('col-hover');
+          } else {
+            cell.classList.remove('col-hover');
+          }
+        });
+      }
+
+      boardEl.addEventListener('mouseleave', () => {
+        hoveredCol = null;
+        highlightColumn(-1);
+        updatePreviewVisibility();
+      });
+
+      function updateStatus(result) {
+        statusBarEl.classList.remove('is-win');
+        statusDiscEl.className = 'mini-disc';
+
+        if (result === 'win') {
+          statusBarEl.classList.add('is-win');
+          statusDiscEl.classList.add(currentPlayer === RED ? 'red' : 'yellow');
+          const winnerName = currentPlayer === RED
+            ? 'ผู้เล่น 1 (สีแดง)'
+            : (vsBot ? 'บอท (สีเหลือง)' : 'ผู้เล่น 2 (สีเหลือง)');
+          statusTextEl.textContent = `${winnerName} ชนะ!`;
+          hintTextEl.textContent = 'กด "เริ่มเกมใหม่" เพื่อเล่นอีกรอบ';
+          return;
+        }
+
+        if (result === 'draw') {
+          statusDiscEl.classList.add('draw');
+          statusTextEl.textContent = 'เสมอ! กระดานเต็มแล้ว';
+          hintTextEl.textContent = 'กด "เริ่มเกมใหม่" เพื่อเล่นอีกรอบ';
+          return;
+        }
+
+        if (botThinking) {
+          statusDiscEl.classList.add('yellow');
+          statusTextEl.textContent = 'ตาของ: บอท (สีเหลือง) กำลังคิด...';
+          hintTextEl.textContent = 'รอสักครู่';
+          return;
+        }
+
+        statusDiscEl.classList.add(currentPlayer === RED ? 'red' : 'yellow');
+        const playerName = currentPlayer === RED
+          ? 'ผู้เล่น 1 (สีแดง)'
+          : (vsBot ? 'บอท (สีเหลือง)' : 'ผู้เล่น 2 (สีเหลือง)');
+        statusTextEl.textContent = `ตาของ: ${playerName}`;
+        hintTextEl.textContent = 'คลิกคอลัมน์ หรือกดปุ่ม 1–7 เพื่อหยอด';
+      }
+
+      mode2pBtn.addEventListener('click', () => {
+        if (!vsBot) return;
+        vsBot = false;
+        mode2pBtn.setAttribute('aria-pressed', 'true');
+        modeBotBtn.setAttribute('aria-pressed', 'false');
+        initGame();
+      });
+
+      modeBotBtn.addEventListener('click', () => {
+        if (vsBot) return;
+        vsBot = true;
+        mode2pBtn.setAttribute('aria-pressed', 'false');
+        modeBotBtn.setAttribute('aria-pressed', 'true');
+        initGame();
+      });
+
+      newGameBtn.addEventListener('click', initGame);
+
+      // Keyboard shortcut: keys 1-7 to drop in column 1-7
+      document.addEventListener('keydown', (e) => {
+        if (e.key >= '1' && e.key <= '7') {
+          dropDisc(Number(e.key) - 1);
+        }
+      });
+
+      initGame();
+    })();
+  </script>
+</body>
+</html>
